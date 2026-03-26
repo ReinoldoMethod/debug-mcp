@@ -9,10 +9,12 @@ namespace DebugMcp.Models;
 /// <param name="IsManaged">True if .NET process detected.</param>
 /// <param name="CommandLine">Full command line (optional).</param>
 /// <param name="RuntimeVersion">Detected .NET version (optional).</param>
+/// <param name="ClrType">Detected CLR engine type (default: None).</param>
 public record ProcessInfo(
     int Pid,
     string Name,
     string ExecutablePath,
     bool IsManaged,
     string? CommandLine = null,
-    string? RuntimeVersion = null);
+    string? RuntimeVersion = null,
+    ClrType ClrType = ClrType.None);

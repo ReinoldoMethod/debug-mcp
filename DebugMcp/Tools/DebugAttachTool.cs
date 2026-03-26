@@ -15,11 +15,13 @@ namespace DebugMcp.Tools;
 public sealed class DebugAttachTool
 {
     private readonly IDebugSessionManager _sessionManager;
+    private readonly IClrDetector _clrDetector;
     private readonly ILogger<DebugAttachTool> _logger;
 
-    public DebugAttachTool(IDebugSessionManager sessionManager, ILogger<DebugAttachTool> logger)
+    public DebugAttachTool(IDebugSessionManager sessionManager, IClrDetector clrDetector, ILogger<DebugAttachTool> logger)
     {
         _sessionManager = sessionManager;
+        _clrDetector = clrDetector;
         _logger = logger;
     }
 
@@ -70,6 +72,9 @@ public sealed class DebugAttachTool
             using var timeoutCts = new CancellationTokenSource(TimeSpan.FromMilliseconds(timeout));
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
 
+            // Detect CLR type before attach (for response metadata)
+            var clrType = _clrDetector.Detect(pid);
+
             // Attempt to attach
             var session = await _sessionManager.AttachAsync(pid, TimeSpan.FromMilliseconds(timeout), linkedCts.Token);
 
@@ -86,6 +91,7 @@ public sealed class DebugAttachTool
                     processName = session.ProcessName,
                     executablePath = session.ExecutablePath,
                     runtimeVersion = session.RuntimeVersion,
+                    clrType = clrType.ToString(),
                     state = session.State.ToString().ToLowerInvariant(),
                     launchMode = session.LaunchMode.ToString().ToLowerInvariant(),
                     attachedAt = session.AttachedAt.ToString("O")
@@ -108,6 +114,15 @@ public sealed class DebugAttachTool
             return CreateErrorResponse(
                 ErrorCodes.AttachFailed,
                 "Could not find dbgshim library. Ensure .NET SDK is installed.",
+                new { pid, originalError = ex.Message });
+        }
+        catch (InvalidOperationException ex) when (
+            ex.Message.Contains("CLRMetaHost") || ex.Message.Contains("mscoree") ||
+            ex.Message.Contains("Framework") || ex.Message.Contains("CLR v2"))
+        {
+            _logger.ToolError("debug_attach", "CLR_INIT_FAILED");
+            return CreateErrorResponse("CLR_INIT_FAILED",
+                "Could not initialize .NET Framework debugging. " + ex.Message,
                 new { pid, originalError = ex.Message });
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains("already active"))

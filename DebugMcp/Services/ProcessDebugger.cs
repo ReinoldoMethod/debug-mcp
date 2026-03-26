@@ -36,6 +36,7 @@ public sealed class ProcessDebugger : IProcessDebugger, IDisposable
     private readonly ProcessIoManager _ioManager;
     private readonly ISymbolResolver? _symbolResolver;
     private readonly IAsyncStackTraceService? _asyncStackTraceService;
+    private readonly IClrDetector _clrDetector;
     private DbgShim? _dbgShim;
     private CorDebug? _corDebug;
     private CorDebugProcess? _process;
@@ -81,11 +82,12 @@ public sealed class ProcessDebugger : IProcessDebugger, IDisposable
     private readonly object _moduleCacheLock = new();
     private readonly List<LoadedModuleInfo> _cachedModules = new();
 
-    public ProcessDebugger(ILogger<ProcessDebugger> logger, IPdbSymbolReader pdbSymbolReader, ProcessIoManager ioManager, ISymbolResolver? symbolResolver = null, IAsyncStackTraceService? asyncStackTraceService = null)
+    public ProcessDebugger(ILogger<ProcessDebugger> logger, IPdbSymbolReader pdbSymbolReader, ProcessIoManager ioManager, IClrDetector clrDetector, ISymbolResolver? symbolResolver = null, IAsyncStackTraceService? asyncStackTraceService = null)
     {
         _logger = logger;
         _pdbSymbolReader = pdbSymbolReader;
         _ioManager = ioManager;
+        _clrDetector = clrDetector;
         _symbolResolver = symbolResolver;
         _asyncStackTraceService = asyncStackTraceService;
     }
@@ -215,8 +217,26 @@ public sealed class ProcessDebugger : IProcessDebugger, IDisposable
             throw new InvalidOperationException($"Process {pid} is not a .NET application");
         }
 
-        // Initialize ICorDebug via dbgshim for this specific process
-        await Task.Run(() => InitializeCorDebugForProcess(pid), cancellationToken);
+        // Detect CLR type and route to appropriate initialization
+        var clrType = _clrDetector.Detect(pid);
+        await Task.Run(() =>
+        {
+            switch (clrType)
+            {
+                case ClrType.CoreClr:
+                    InitializeCorDebugForProcess(pid);
+                    break;
+                case ClrType.FrameworkV4:
+                    InitializeCorDebugForFrameworkV4(pid);
+                    break;
+                case ClrType.FrameworkV2:
+                    InitializeCorDebugForFrameworkV2(pid);
+                    break;
+                default:
+                    throw new InvalidOperationException(
+                        $"No .NET runtime found in process {pid}. Ensure the process has loaded a CLR.");
+            }
+        }, cancellationToken);
 
         // Attach to process — DebugActiveProcess OUTSIDE lock to avoid
         // deadlock with callbacks (same pattern as OnRuntimeStartup).
@@ -230,7 +250,7 @@ public sealed class ProcessDebugger : IProcessDebugger, IDisposable
         // Get runtime version after attach
         var runtimeVersion = GetRuntimeVersion();
 
-        return processInfo with { RuntimeVersion = runtimeVersion };
+        return processInfo with { RuntimeVersion = runtimeVersion, ClrType = clrType };
     }
 
     /// <inheritdoc />
@@ -764,6 +784,78 @@ public sealed class ProcessDebugger : IProcessDebugger, IDisposable
             _corDebug.Initialize();
 
             // Set up managed callback
+            var callback = CreateManagedCallback();
+            _corDebug.SetManagedHandler(callback);
+        }
+    }
+
+    private void InitializeCorDebugForFrameworkV4(int pid)
+    {
+        lock (_lock)
+        {
+            if (_corDebug != null) return;
+
+            // CLRMetaHost wraps ICLRMetaHost — calls CLRCreateInstance via mscoree.dll
+            var metaHost = new CLRMetaHost();
+            using var process = Process.GetProcessById(pid);
+            var runtimes = metaHost.EnumerateLoadedRuntimes(process.Handle);
+
+            CLRRuntimeInfo? runtimeInfo = null;
+            foreach (var rt in runtimes)
+            {
+                runtimeInfo = new CLRRuntimeInfo((ICLRRuntimeInfo)rt);
+                break; // first runtime (usually only one)
+            }
+
+            if (runtimeInfo == null)
+                throw new InvalidOperationException($"No .NET Framework v4 CLR found in process {pid}");
+
+            _logger.LogDebug("Found .NET Framework v4 runtime: {Version}", runtimeInfo.VersionString);
+
+            // Get ICorDebug from the runtime
+            _corDebug = runtimeInfo.GetInterface<CorDebug>(Extensions.CLSID_CLRDebuggingLegacy);
+
+            // From here: identical to existing CoreCLR path
+            _corDebug.Initialize();
+
+            // Set up managed callback — same pattern as InitializeCorDebugForProcess
+            var callback = CreateManagedCallback();
+            _corDebug.SetManagedHandler(callback);
+        }
+    }
+
+    private void InitializeCorDebugForFrameworkV2(int pid)
+    {
+        lock (_lock)
+        {
+            if (_corDebug != null) return;
+
+            var metaHost = new CLRMetaHost();
+            using var process = Process.GetProcessById(pid);
+            var runtimes = metaHost.EnumerateLoadedRuntimes(process.Handle);
+
+            CLRRuntimeInfo? runtimeInfo = null;
+            foreach (var rt in runtimes)
+            {
+                var info = new CLRRuntimeInfo((ICLRRuntimeInfo)rt);
+                if (info.VersionString.StartsWith("v2."))
+                {
+                    runtimeInfo = info;
+                    break;
+                }
+            }
+
+            if (runtimeInfo == null)
+                throw new InvalidOperationException($"CLR v2 runtime not found in process {pid}");
+
+            _logger.LogDebug("Found .NET Framework v2 runtime: {Version}", runtimeInfo.VersionString);
+
+            _corDebug = runtimeInfo.GetInterface<CorDebug>(Extensions.CLSID_CLRDebuggingLegacy);
+
+            // Same callback setup as v4/CoreCLR
+            _corDebug.Initialize();
+
+            // Set up managed callback — same pattern as InitializeCorDebugForProcess
             var callback = CreateManagedCallback();
             _corDebug.SetManagedHandler(callback);
         }
