@@ -11,7 +11,7 @@ namespace DebugMcp.Services;
 public sealed class ProcessIoManager : IDisposable
 {
     private readonly ILogger<ProcessIoManager> _logger;
-    private readonly Lock _lock = new();
+    private readonly object _lock = new();
 
     private Process? _process;
     private StringBuilder _stdoutBuffer = new();

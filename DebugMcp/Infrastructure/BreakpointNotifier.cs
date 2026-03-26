@@ -20,7 +20,7 @@ public sealed class BreakpointNotifier : IBreakpointNotifier, IDisposable
 
     private McpServer? _server;
     private bool _serverResolved;
-    private readonly Lock _lock = new();
+    private readonly object _lock = new();
 
     /// <summary>
     /// Notification method name for breakpoint hit events.

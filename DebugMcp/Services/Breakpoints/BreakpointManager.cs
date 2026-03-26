@@ -18,7 +18,7 @@ public sealed class BreakpointManager : IBreakpointManager
     private readonly LogMessageEvaluator? _logMessageEvaluator;
     private readonly ILogger<BreakpointManager> _logger;
 
-    private readonly Lock _hitLock = new();
+    private readonly object _hitLock = new();
     private BreakpointHit? _pendingHit;
     private TaskCompletionSource<BreakpointHit?>? _hitWaiter;
 

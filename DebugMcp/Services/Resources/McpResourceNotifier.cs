@@ -22,7 +22,7 @@ public sealed class McpResourceNotifier : ResourceNotifier
 
     private McpServer? _server;
     private bool _serverResolved;
-    private readonly Lock _lock = new();
+    private readonly object _lock = new();
 
     public McpResourceNotifier(
         IServiceProvider serviceProvider,
