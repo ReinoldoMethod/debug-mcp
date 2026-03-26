@@ -1,10 +1,12 @@
 using System.CommandLine;
 using System.Reflection;
 using DebugMcp.Infrastructure;
+using System.Runtime.InteropServices;
 using DebugMcp.Services;
 using DebugMcp.Services.Breakpoints;
 using DebugMcp.Services.CodeAnalysis;
 using DebugMcp.Services.Completions;
+using DebugMcp.Services.Iis;
 using DebugMcp.Services.Inspection;
 using DebugMcp.Services.Resources;
 using DebugMcp.Services.Snapshots;
@@ -123,6 +125,15 @@ rootCommand.SetAction(async parseResult =>
     builder.Services.AddSingleton<ICollectionAnalyzer, CollectionAnalyzer>();
     builder.Services.AddSingleton<IObjectSummarizer, ObjectSummarizer>();
 
+    // Register CLR detection service
+    builder.Services.AddSingleton<IClrDetector, ClrDetector>();
+
+    // Register IIS services (Windows only)
+    if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+    {
+        builder.Services.AddSingleton<IIisService, IisService>();
+    }
+
     // Register resource services (019-mcp-resources)
     builder.Services.AddSingleton<ThreadSnapshotCache>();
     builder.Services.AddSingleton<AllowedSourcePaths>();
@@ -153,7 +164,9 @@ rootCommand.SetAction(async parseResult =>
     // Configure MCP server with stdio transport, logging, and resources capabilities
     var toolTypes = typeof(Program).Assembly.GetTypes()
         .Where(t => t.GetCustomAttribute<McpServerToolTypeAttribute>() != null)
-        .Where(t => !disableRoslyn || !t.Name.StartsWith("Code", StringComparison.Ordinal));
+        .Where(t => !disableRoslyn || !t.Name.StartsWith("Code", StringComparison.Ordinal))
+        .Where(t => RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+            || !t.Name.StartsWith("Iis", StringComparison.Ordinal));
 
     builder.Services
         .AddMcpServer(options =>
@@ -221,6 +234,18 @@ rootCommand.SetAction(async parseResult =>
     {
         logger.LogInformation("Symbol servers: {Servers}", string.Join(", ", symbolOptions.ServerUrls));
         logger.LogInformation("Symbol cache: {CacheDir}", symbolOptions.CacheDirectory);
+    }
+
+    if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+    {
+        if (!IisPrivilegeChecker.IsElevated())
+        {
+            logger.LogWarning("Not running elevated. IIS attach/recycle/restart tools will require administrator privileges.");
+        }
+        else
+        {
+            logger.LogInformation("Running elevated — IIS debugging tools fully available");
+        }
     }
 
     await host.RunAsync();
