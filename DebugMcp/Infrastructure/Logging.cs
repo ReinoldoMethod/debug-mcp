@@ -105,4 +105,58 @@ public static partial class Logging
         Level = LogLevel.Warning,
         Message = "Tool {ToolName} returned error: {ErrorCode}")]
     public static partial void ToolError(this ILogger logger, string toolName, string errorCode);
+
+    // IIS tool events (029-iis-tools)
+
+    [LoggerMessage(EventId = 4001, Level = LogLevel.Information,
+        Message = "IIS: Listing sites (filter: {Filter})")]
+    public static partial void IisListingSites(this ILogger logger, string? filter);
+
+    [LoggerMessage(EventId = 4002, Level = LogLevel.Information,
+        Message = "IIS: Listing app pools (filter: {Filter})")]
+    public static partial void IisListingPools(this ILogger logger, string? filter);
+
+    [LoggerMessage(EventId = 4003, Level = LogLevel.Information,
+        Message = "IIS: Listing worker processes (filter: {Filter})")]
+    public static partial void IisListingWorkers(this ILogger logger, string? filter);
+
+    [LoggerMessage(EventId = 4004, Level = LogLevel.Information,
+        Message = "IIS: Recycling app pool {PoolName}")]
+    public static partial void IisRecyclingPool(this ILogger logger, string poolName);
+
+    [LoggerMessage(EventId = 4005, Level = LogLevel.Information,
+        Message = "IIS: {Action} app pool {PoolName}")]
+    public static partial void IisManagingPool(this ILogger logger, string action, string poolName);
+
+    [LoggerMessage(EventId = 4006, Level = LogLevel.Information,
+        Message = "IIS: {Action} site {SiteName}")]
+    public static partial void IisManagingSite(this ILogger logger, string action, string siteName);
+
+    [LoggerMessage(EventId = 4007, Level = LogLevel.Warning,
+        Message = "IIS: Restarting IIS (iisreset)")]
+    public static partial void IisRestarting(this ILogger logger);
+
+    [LoggerMessage(EventId = 4008, Level = LogLevel.Information,
+        Message = "IIS: Attaching to app pool {PoolName} (w3wp PID: {Pid}, CLR: {ClrType})")]
+    public static partial void IisAttaching(this ILogger logger, string poolName, int pid, string clrType);
+
+    // CLR detection events
+
+    [LoggerMessage(EventId = 4021, Level = LogLevel.Information,
+        Message = "CLR detected in process {Pid}: {ClrType} ({RuntimeVersion})")]
+    public static partial void ClrDetected(this ILogger logger, int pid, string clrType, string runtimeVersion);
+
+    [LoggerMessage(EventId = 4022, Level = LogLevel.Information,
+        Message = "Using Framework CLR attach path for process {Pid}")]
+    public static partial void UsingFrameworkAttach(this ILogger logger, int pid);
+
+    // IIS error events
+
+    [LoggerMessage(EventId = 5010, Level = LogLevel.Error,
+        Message = "IIS operation failed: {Operation} - {ErrorMessage}")]
+    public static partial void IisOperationFailed(this ILogger logger, string operation, string errorMessage);
+
+    [LoggerMessage(EventId = 5020, Level = LogLevel.Error,
+        Message = "Framework CLR attach failed for process {Pid}: {ErrorMessage}")]
+    public static partial void FrameworkAttachFailed(this ILogger logger, int pid, string errorMessage);
 }
