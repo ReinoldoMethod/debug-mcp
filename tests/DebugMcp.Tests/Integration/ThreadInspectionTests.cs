@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using DebugMcp.Models;
 using DebugMcp.Models.Inspection;
 using DebugMcp.Services;
@@ -46,7 +47,7 @@ public class ThreadInspectionTests : IAsyncLifetime
 
         _pdbCache = new PdbSymbolCache(_pdbCacheLoggerMock.Object);
         _pdbReader = new PdbSymbolReader(_pdbCache, _pdbLoggerMock.Object);
-        _processDebugger = new ProcessDebugger(_debuggerLoggerMock.Object, _pdbReader, TestProcessIoManager.Instance);
+        _processDebugger = new ProcessDebugger(_debuggerLoggerMock.Object, _pdbReader, TestProcessIoManager.Instance, new ClrDetector(new Microsoft.Extensions.Logging.Abstractions.NullLogger<ClrDetector>()));
         _sessionManager = new DebugSessionManager(_processDebugger, _managerLoggerMock.Object);
 
         _breakpointRegistry = new BreakpointRegistry(_registryLoggerMock.Object);

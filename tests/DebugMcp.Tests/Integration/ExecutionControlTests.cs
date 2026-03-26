@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using DebugMcp.Models;
 using DebugMcp.Services;
 using DebugMcp.Services.Breakpoints;
@@ -28,7 +29,7 @@ public class ExecutionControlTests : IAsyncLifetime
 
         var pdbCache = new PdbSymbolCache(pdbCacheLoggerMock.Object);
         var pdbReader = new PdbSymbolReader(pdbCache, pdbLoggerMock.Object);
-        _processDebugger = new ProcessDebugger(debuggerLoggerMock.Object, pdbReader, TestProcessIoManager.Instance);
+        _processDebugger = new ProcessDebugger(debuggerLoggerMock.Object, pdbReader, TestProcessIoManager.Instance, new ClrDetector(new Microsoft.Extensions.Logging.Abstractions.NullLogger<ClrDetector>()));
         _sessionManager = new DebugSessionManager(_processDebugger, managerLoggerMock.Object);
     }
 

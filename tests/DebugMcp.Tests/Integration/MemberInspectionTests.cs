@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using DebugMcp.Models;
 using DebugMcp.Models.Modules;
 using DebugMcp.Services;
@@ -29,7 +30,7 @@ public class MemberInspectionTests : IAsyncLifetime
         _debuggerLoggerMock = new Mock<ILogger<ProcessDebugger>>();
         _managerLoggerMock = new Mock<ILogger<DebugSessionManager>>();
         _pdbSymbolReaderMock = new Mock<IPdbSymbolReader>();
-        _processDebugger = new ProcessDebugger(_debuggerLoggerMock.Object, _pdbSymbolReaderMock.Object, TestProcessIoManager.Instance);
+        _processDebugger = new ProcessDebugger(_debuggerLoggerMock.Object, _pdbSymbolReaderMock.Object, TestProcessIoManager.Instance, new ClrDetector(new Microsoft.Extensions.Logging.Abstractions.NullLogger<ClrDetector>()));
         _sessionManager = new DebugSessionManager(_processDebugger, _managerLoggerMock.Object);
     }
 

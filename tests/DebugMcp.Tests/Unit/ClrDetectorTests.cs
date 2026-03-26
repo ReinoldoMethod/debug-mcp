@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Diagnostics;
 using DebugMcp.Models;
 using DebugMcp.Services;

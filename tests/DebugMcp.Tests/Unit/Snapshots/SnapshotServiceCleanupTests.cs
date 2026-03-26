@@ -78,7 +78,7 @@ public class SnapshotServiceCleanupTests
             ActiveThreadId = 123
         });
 
-        sessionManagerMock.Setup(s => s.GetVariables(It.IsAny<int?>(), It.IsAny<int>(), It.IsAny<string>()))
+        sessionManagerMock.Setup(s => s.GetVariables(It.IsAny<int?>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string?>()))
             .Returns(new List<Variable>());
         sessionManagerMock.Setup(s => s.GetStackFrames(It.IsAny<int?>(), It.IsAny<int>(), It.IsAny<int>()))
             .Returns((new List<Models.Inspection.StackFrame>(), 0));

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using DebugMcp.Models;
 using DebugMcp.Models.Breakpoints;
 using DebugMcp.Models.Inspection;
@@ -77,7 +78,7 @@ public sealed class DebuggerContext : IDisposable
     {
         PdbCache = new PdbSymbolCache(_pdbCacheLoggerMock.Object);
         PdbReader = new PdbSymbolReader(PdbCache, _pdbLoggerMock.Object);
-        ProcessDebugger = new ProcessDebugger(_debuggerLoggerMock.Object, PdbReader, TestProcessIoManager.Instance);
+        ProcessDebugger = new ProcessDebugger(_debuggerLoggerMock.Object, PdbReader, TestProcessIoManager.Instance, new ClrDetector(new Microsoft.Extensions.Logging.Abstractions.NullLogger<ClrDetector>()));
         SessionManager = new DebugSessionManager(ProcessDebugger, _managerLoggerMock.Object);
 
         BreakpointRegistry = new BreakpointRegistry(_registryLoggerMock.Object);

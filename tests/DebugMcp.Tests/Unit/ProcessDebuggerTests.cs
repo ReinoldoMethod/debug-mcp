@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using DebugMcp.Models;
 using DebugMcp.Services;
 using DebugMcp.Services.Breakpoints;
@@ -22,7 +23,7 @@ public class ProcessDebuggerTests
     {
         _loggerMock = new Mock<ILogger<ProcessDebugger>>();
         _pdbSymbolReaderMock = new Mock<IPdbSymbolReader>();
-        _sut = new ProcessDebugger(_loggerMock.Object, _pdbSymbolReaderMock.Object, TestProcessIoManager.Instance);
+        _sut = new ProcessDebugger(_loggerMock.Object, _pdbSymbolReaderMock.Object, TestProcessIoManager.Instance, new ClrDetector(new Microsoft.Extensions.Logging.Abstractions.NullLogger<ClrDetector>()));
     }
 
     [Fact]
