@@ -180,4 +180,38 @@ public static class ErrorCodes
 
     /// <summary>Snapshot ID does not exist.</summary>
     public const string SnapshotNotFound = "SNAPSHOT_NOT_FOUND";
+
+    // IIS error codes (029-iis-tools)
+
+    /// <summary>IIS is not installed or appcmd.exe not found.</summary>
+    public const string IisNotInstalled = "IIS_NOT_INSTALLED";
+
+    /// <summary>App pool name does not exist.</summary>
+    public const string AppPoolNotFound = "APP_POOL_NOT_FOUND";
+
+    /// <summary>App pool has no running worker process.</summary>
+    public const string AppPoolNoWorker = "APP_POOL_NO_WORKER";
+
+    /// <summary>App pool has multiple workers (web garden).</summary>
+    public const string AppPoolMultipleWorkers = "APP_POOL_MULTIPLE_WORKERS";
+
+    /// <summary>Operation requires administrator privileges.</summary>
+    public const string ElevationRequired = "ELEVATION_REQUIRED";
+
+    /// <summary>App pool recycle operation failed.</summary>
+    public const string RecycleFailed = "RECYCLE_FAILED";
+
+    /// <summary>IIS site not found.</summary>
+    public const string SiteNotFound = "SITE_NOT_FOUND";
+
+    /// <summary>IIS management operation failed.</summary>
+    public const string IisOperationFailed = "IIS_OPERATION_FAILED";
+
+    // CLR attach error codes (029-clr-framework)
+
+    /// <summary>.NET Framework CLR not found in target process.</summary>
+    public const string FrameworkClrNotFound = "FRAMEWORK_CLR_NOT_FOUND";
+
+    /// <summary>CLR initialization failed.</summary>
+    public const string ClrInitFailed = "CLR_INIT_FAILED";
 }
