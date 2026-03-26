@@ -142,6 +142,48 @@ Claude: I'll set an exception breakpoint and trigger the flow.
 | [LLDB MCP](https://lldb.llvm.org/use/mcp.html) | C++ | Native | No |
 | **debug-mcp** | C# | ICorDebug | Native, direct |
 
+## Windows & IIS Support
+
+debug-mcp includes full support for debugging .NET applications running on Windows IIS:
+
+- **.NET Framework 2.0-4.8 debugging** -- attach to processes running legacy Framework CLR (`clr.dll` / `mscorwks.dll`)
+- **IIS w3wp.exe attach via app pool name** -- no need to look up PIDs; just provide the pool name and debug-mcp finds the worker process
+- **8 IIS management tools** for listing sites/pools/workers, attaching, recycling, and managing pool/site lifecycle
+- **Administrator privilege checks** -- tools validate elevation before attempting operations and return clear error messages
+
+See [docs/iis-debugging.md](docs/iis-debugging.md) for a full walkthrough.
+
+## IIS Tools (8)
+
+| Tool | Description |
+|------|-------------|
+| `iis_list_sites` | List IIS web sites with bindings, app pool, and state |
+| `iis_list_pools` | List application pools with runtime version, CLR type, and worker PID |
+| `iis_list_workers` | List active w3wp.exe worker processes with memory and CLR info |
+| `iis_attach` | Attach debugger to a worker process by app pool name |
+| `iis_recycle_pool` | Recycle an app pool to release DLL locks (graceful restart) |
+| `iis_manage_pool` | Stop or start an application pool |
+| `iis_manage_site` | Stop or start an IIS web site |
+| `iis_restart` | Restart IIS entirely via iisreset (affects all sites and pools) |
+
+## Claude Code Setup
+
+Add to your `~/.claude/settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "dotnet-debugger": {
+      "command": "debug-mcp",
+      "args": ["--stderr-logging"],
+      "env": { "DOTNET_ROOT": "C:\\Program Files\\dotnet" }
+    }
+  }
+}
+```
+
+See [docs/claude-code-setup.md](docs/claude-code-setup.md) for permissions setup and troubleshooting.
+
 ## License
 
 AGPL-3.0 — see [LICENSE](LICENSE) for details.
